@@ -1,5 +1,6 @@
 #include "runtime/creature_display.h"
 #include "creature_menu.h"
+#include "creature_pace.h"
 #include "creature_rumble.h"
 #include "creature_settings.h"
 #include "gs/gs_hires.h"
@@ -109,6 +110,8 @@ struct CreatureDisplay::Impl
     uint64_t shown = 0;
     Clock::time_point lateSince{};
     bool late = false;
+    CreaturePace pace;
+    uint64_t fetched = 0, paced = 0; // the picture being drawn and the last one that was shown in time
 
     int finest = kFinest; // what the graphics card has proved to be too slow for is out
     int height = 0;       // the picture's in the window
@@ -695,6 +698,7 @@ struct CreatureDisplay::Impl
 
     void watch()
     {
+        pace.follow(GetWindowHandle());
         const auto now = Clock::now();
         const int w = GetScreenWidth(), h = GetScreenHeight();
         if (w != lastWidth || h != lastHeight)
@@ -794,6 +798,7 @@ CreatureDisplay::CreatureDisplay(bool quiet) : m(std::make_unique<Impl>())
     i.load();
     i.fillMenu();
     creature_options::sixty.store(i.settings.sixty != 0, std::memory_order_relaxed);
+    creature_pace::hurry();
     SetExitKey(KEY_NULL); // Esc leaves full screen first
     SetWindowMinSize(320, 240);
     const int full = i.settings.fullscreen;
@@ -861,6 +866,7 @@ CreatureDisplay::Shown CreatureDisplay::fetch(uint64_t &number)
 {
     Impl &i = *m;
     i.newest = std::max(i.newest, number);
+    i.fetched = number;
     if (!i.hires || i.hires->failed() || !i.pictures->CapturedInHiRes(number))
     {
         i.late = false;
@@ -875,7 +881,7 @@ CreatureDisplay::Shown CreatureDisplay::fetch(uint64_t &number)
         if (i.hires->acquire(number, i.shown, std::chrono::milliseconds(6), next))
         {
             i.picture = next;
-            i.shown = number = next.number;
+            i.shown = number = i.fetched = next.number;
             i.late = false;
             i.showing(number);
             i.previewed(number, next.width);
@@ -924,6 +930,11 @@ void CreatureDisplay::endDrawing()
     i.redraw = false;
     // EndDrawing() without its frame timer and its F12, which starts over with screenshot000 every time.
     rlDrawRenderBatchActive();
+    if (i.fetched != std::exchange(i.paced, i.fetched) && !i.menu.isOpen())
+    {
+        const uint64_t blank = creature_options::blankOfPicture[i.fetched % creature_options::blankOfPicture.size()].load(std::memory_order_relaxed);
+        i.pace.wait(Clock::time_point(Clock::duration(creature_options::timeOfBlank[blank % creature_options::timeOfBlank.size()].load(std::memory_order_relaxed))));
+    }
     SwapScreenBuffer();
     poll();
 }

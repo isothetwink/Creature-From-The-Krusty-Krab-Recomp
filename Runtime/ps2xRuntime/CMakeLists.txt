@@ -381,6 +381,8 @@ add_library(ps2_runtime STATIC
     src/lib/creature_display.cpp
     src/lib/creature_input.cpp
     src/lib/creature_menu.cpp
+    src/lib/creature_pace.cpp
+    src/lib/creature_start.cpp
     src/lib/creature_rumble.cpp
     src/lib/creature_settings.cpp
     src/lib/gs/ps2_gif_arbiter.cpp
@@ -642,6 +644,8 @@ if(MSVC)
             PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE SKIP_PRECOMPILE_HEADERS TRUE COMPILE_OPTIONS "/Od;/Ob0")
     endif()
     target_compile_options(ps2_runtime PRIVATE /MP6)
+    # A double click opens the game alone, without a console.
+    target_link_options(ps2EntryRunner PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()
 
 

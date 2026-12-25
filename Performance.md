@@ -24,6 +24,8 @@ A setting draws the levels as often as the game draws its menus. The first try w
 | Start of the race SB 1_2 | 30 | 30 | 56–59 |
 | Walking in SB 2_0 | 30 | 37–47 | 57–59 |
 
+Since then a picture that is a little late no longer waits a whole blank. Walking in SB 2_0 now gives 59.8 to 60.0, and 2 of 1,795 pictures stayed on a 240 Hz monitor for too long; before that change it was 6 in 100.
+
 The whole way from the title into the race with the wide picture and 60 pictures per second, in the same hidden 2560×1440 window (100 s): 59.9 to 60.1 vertical blanks per second and no audio underrun. The race drew 55 to 60 pictures per second, and 48 to 50 in its heaviest ten seconds.
 
 The game's speed stays the same. The same key presses in the race SB 1_2 led to the same places, with the race clock at 25.43, 22.96, 20.46, 18.00 and 12.50 seconds with 30 pictures and at 25.44, 22.89, 20.41, 17.92 and 12.44 with 60. A jump takes 34 vertical blanks with 30 and 33 to 34 with 60, and is equally high.

@@ -2,6 +2,7 @@
 #include "runtime/gs/gs_frontend.h"
 #include "runtime/ps2_memory.h"
 #include "runtime/ps2_vu1.h"
+#include "creature_start.h"
 
 #include <chrono>
 #include <cstdlib>
@@ -30,6 +31,7 @@ namespace
             std::fprintf(stderr, " %llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(frames[i]) - base));
         std::fprintf(stderr, "\n");
         std::fflush(stderr);
+        creature_start::tell("The game has crashed. Creature.log beside Creature.exe says where.");
         return EXCEPTION_EXECUTE_HANDLER;
     }
     [[maybe_unused]] const auto g_crashFilter = SetUnhandledExceptionFilter(reportCrash);

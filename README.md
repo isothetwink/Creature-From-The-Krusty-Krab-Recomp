@@ -38,7 +38,7 @@ The first run builds the translator, which downloads its libraries from GitHub, 
 
 ## Play
 
-Double-click `Launch.cmd`.
+Double-click `Creature.exe`. It needs the folder `Game` beside it. If it cannot start, it says why; `Creature.log` holds the details.
 
 | PS2 | Keyboard |
 | --- | --- |

@@ -17,4 +17,6 @@ namespace creature_options
     inline std::atomic<uint64_t> sceneFrom{0}, sceneUntil{0};
     // The vertical blank a picture belongs to, by its number. For the last few pictures.
     inline std::array<std::atomic<uint64_t>, 64> blankOfPicture{};
+    // When a vertical blank was due, by its number, in ticks of std::chrono::steady_clock.
+    inline std::array<std::atomic<int64_t>, 64> timeOfBlank{};
 }

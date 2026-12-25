@@ -20,6 +20,8 @@ namespace creature { bool pop(uint8_t*,uint32_t&); }
 #include "ps2_iop_host.h"
 #include "ps2_audio_stream.h"
 #include "ps2x/iop/iop_subsystem.h"
+#include "runtime/creature_options.h"
+#include "creature_pace.h"
 
 #include <iostream>
 #include <exception>
@@ -2572,7 +2574,11 @@ void PS2Runtime::run()
             backend->SetAsync(true);
             backend->SetDisplayRegisters(&m_memory.gs());
             pictures = backend.get();
-            m_eeScheduler->setVBlankHook([pictures]() { pictures->VerticalBlank(); });
+            m_eeScheduler->setVBlankHook([pictures, scheduler = m_eeScheduler.get()]()
+                                          {
+                const auto due = scheduler->lastVBlankTime().time_since_epoch().count();
+                creature_options::timeOfBlank[scheduler->currentVSyncTick() % creature_options::timeOfBlank.size()].store(due, std::memory_order_relaxed);
+                pictures->VerticalBlank(); });
             SetTargetFPS(0);
             m_gs.setRasterBackend(std::move(backend));
         }
@@ -2586,6 +2592,7 @@ void PS2Runtime::run()
     std::thread gameThread([&]()
                            {
         ThreadNaming::SetCurrentThreadName("GameThread");
+        creature_pace::hurry();
         try
         {
             m_eeScheduler->reset(m_memory.getRDRAM(), m_cpuContext);

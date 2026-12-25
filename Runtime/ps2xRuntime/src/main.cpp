@@ -6,6 +6,7 @@
 #include "ps2_debug_panel.h"
 #endif
 #include "runtime/creature_options.h"
+#include "lib/creature_start.h"
 #include "runtime/ee_scheduler.h"
 
 #ifdef _DEBUG
@@ -145,12 +146,15 @@ namespace
         constexpr double kPicture = 1000.0 / 30.0;
         constexpr double kBlank = kPicture / 2.0;
         constexpr double kAfterBlank = 3.0;             // where the shortest work should end
+        constexpr double kStart = 0.5;                  // the same for the start of pictures at 60
         constexpr double kMaxShift = 0.5;               // for one picture
         constexpr double kGameClockTick = 256.0 / 294912.0;
 
         PS2Runtime::RecompiledFunction g_update, g_waitForBlank, g_limiter;
         Clock::time_point g_started{};
         double g_shortestWork = kBlank;
+        bool g_sixty = false;                           // what the limiter was last set to
+        uint64_t g_shownAt = 0;                         // the blank from which on the last picture was shown
 
         // The main loop's first step. The limiter has just ended.
         void update(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
@@ -163,6 +167,17 @@ namespace
         {
             const double work = Milliseconds(Clock::now() - g_started).count();
             g_shortestWork = std::min(work, g_shortestWork + 0.02);
+            // At 60 a picture that comes a little after a blank would wait for the next one, and the picture before it
+            // would stay twice as long. On the console it has to: changing pictures halfway down the screen tears them.
+            // The window only ever takes whole pictures, at each blank. So one wait is enough for each blank.
+            const uint64_t blank = runtime->eeScheduler().currentVSyncTick();
+            if (g_sixty && ctx->pc == 0x00427F28u && GPR_U32(ctx, 31) == 0x00428B84u && blank > g_shownAt)
+            {
+                g_shownAt = blank;
+                ctx->pc = GPR_U32(ctx, 31);
+                return;
+            }
+            g_shownAt = blank + 1u;
             g_waitForBlank(ram, ctx, runtime);
         }
 
@@ -181,10 +196,13 @@ namespace
                 std::memcpy(&rate, ram + data + 0x18, 4);
                 std::memcpy(&rates, ram + data + 0x38, 4);
                 std::memcpy(&on, ram + data + 0x3C, 4);
-                if (on != 0 && rates > 0 && rate == 30.0f)
+                g_sixty = on != 0 && rates > 0 && rate == 60.0f;
+                if (on != 0 && rates > 0 && (rate == 30.0f || rate == 60.0f))
                 {
-                    const double end = Milliseconds(g_started - runtime->eeScheduler().lastVBlankTime()).count() + kPicture;
-                    const double shift = std::remainder(kAfterBlank - g_shortestWork - end, kBlank);
+                    // At 60 there is only one blank for each picture, so it starts right after one.
+                    const double begin = Milliseconds(g_started - runtime->eeScheduler().lastVBlankTime()).count();
+                    const double wanted = rate == 60.0f ? kStart : kAfterBlank - g_shortestWork;
+                    const double shift = std::remainder(wanted - begin, kBlank);
                     lastEnd += static_cast<uint32_t>(std::lround(std::clamp(shift, -kMaxShift, kMaxShift) / kGameClockTick));
                     std::memcpy(ram + data + 0x0C, &lastEnd, 4);
                 }
@@ -439,7 +457,7 @@ namespace
         }
         return (std::filesystem::current_path() / configuredPath).lexically_normal();
 #else
-        throw std::runtime_error("Unable to determine executable path. Pass the guest ELF as argv[1] or define PS2X_DEFAULT_BOOT_ELF.");
+        return creature_start::findGame();
 #endif
     }
 }
@@ -449,6 +467,7 @@ int main(int argc, char *argv[])
 #if defined(__ANDROID__)
     redirectStdioToLogcat();
 #endif
+    creature_start::openLog();
     setupTerminateLogger();
 
     try
@@ -497,12 +516,14 @@ int main(int argc, char *argv[])
         if (!runtime.initialize(windowTitle.c_str()))
         {
             std::cerr << "Failed to initialize PS2 runtime" << std::endl;
+            creature_start::tell("The game could not open its window. The graphics driver may be too old.");
             return 1;
         }
 
         if (!runtime.loadELF(filePathStr))
         {
             std::cerr << "Failed to load ELF file: " << filePathStr << std::endl;
+            creature_start::tell("The game's program could not be read: " + filePathStr);
             return 1;
         }
 
@@ -581,6 +602,7 @@ int main(int argc, char *argv[])
     catch (const std::exception &e)
     {
         std::cerr << "[main] fatal exception: " << e.what() << std::endl;
+        creature_start::tell(std::string(dynamic_cast<const std::bad_alloc *>(&e) ? "Windows has no memory left for the game. Close other programs and try again." : e.what()));
     }
     catch (...)
     {
