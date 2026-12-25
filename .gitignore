@@ -1,0 +1,22 @@
+# Only what is named here is published. Game holds the disc's files and saves; Generated and
+# Creature.exe contain the game's own code. None of them belong into the repository.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/Technical.md
+!/Performance.md
+!/Settings.png
+!/LICENSE
+!/Build.ps1
+!/Translate.ps1
+!/Launch.cmd
+!/Measure-Run.ps1
+!/Verify.cjs
+!/Creature.toml
+!/Runtime/
+
+# Left over from an earlier version; contains code of the game
+/Runtime/ps2xRuntime/src/lib/vu/creature_*.inc
+# PS Vita parts of PS2Recomp, not used here
+/Runtime/ps2xRuntime/vita/

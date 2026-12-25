@@ -1,0 +1,15 @@
+[general]
+input = "Game/SLUS_213.91"
+output = "Generated"
+single_file_output = false
+output_worker_threads = 8
+patch_syscalls = false
+patch_cop0 = false
+patch_cache = false
+entry_points = ["0x00100008","0x004ae960","0x004ae8b0","0x00485410","0x00496aa0","0x00473f48","0x00491e20","0x0046d2d0","0x004701a8","0x003a79f8","0x003a7a30","0x003a7a68","0x003a7aa0","0x003a7ad8","0x003a7b10","0x003a7b48","0x003a7b80","0x003a7bb8","0x003a7bf0","0x003a7c28","0x003a7c60","0x003a7c98","0x003a7cd0","0x003a7d08","0x003a7d40","0x003c2888","0x003cd4e8","0x003cf138","0x003cf1e8","0x003cf2c0","0x003cf300","0x003cf350","0x003e9130","0x003e9168","0x003e9390","0x004db4c0","0x004db4f8"]
+stubs = []
+skip = []
+[patches]
+instructions = []
+
+
